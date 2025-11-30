@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  dhcp-server:
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+    container_name: dhcp-server
+    networks:
+      - dhcp-net
+    cap_add:
+      - NET_ADMIN
+    volumes:
+      - ./server-config:/etc/dhcp
+    command: dhcpcd 
+
+  dhcp-client:
+    build:
+      context: .
+      dockerfile: Dockerfile.client
+    container_name: dhcp-client
+    networks:
+      - dhcp-net
+    cap_add:
+      - NET_ADMIN
+    volumes:
+      - ./client-logs:/app/logs  # Optional: For logging output
+    # command: sh -c "ip addr flush dev eth0 && ./dhcp_client eth0"  # Flush IP and run client
+
+networks:
+  dhcp-net:
+    driver: bridge

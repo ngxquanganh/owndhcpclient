@@ -1,0 +1,14 @@
+FROM alpine:latest
+
+
+# Install DHCP server
+RUN apk add --no-cache dhcpcd
+
+# Copy config file (create dhcpd.conf in your host directory first, as per earlier instructions)
+# COPY dhcpd.conf /etc/dhcp/dhcpd.conf
+
+# Expose UDP port 67 (though not strictly needed for internal network)
+EXPOSE 67/udp
+
+# The command will be overridden in compose to run in foreground
+# CMD ["dhcpcd"]
