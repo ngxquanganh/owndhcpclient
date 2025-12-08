@@ -2,31 +2,52 @@ version: '3.8'
 
 services:
   dhcp-server:
-    build:
-      context: .
-      dockerfile: Dockerfile.server
+    image: busybox
     container_name: dhcp-server
     networks:
-      - dhcp-net
+      - dhcp-br
     cap_add:
       - NET_ADMIN
-    volumes:
-      - ./server-config:/etc/dhcp
-    command: dhcpcd 
+    command: 
+      sh -c "
+      ip addr add 192.168.100.1/24 dev eth0 &&
+      ip link set eth0 up &&
+      echo 'start 192.168.100.10
+      end 192.168.100.100
+      interface eth0
+      max_leases 90
+      option subnet 255.255.255.0
+      option router 192.168.100.1
+      option dns 8.8.8.8' > /udhcpd.conf &&
+      udhcpd /udhcpd.conf -f
+      "
 
   dhcp-client:
-    build:
-      context: .
-      dockerfile: Dockerfile.client
+    image: busybox
     container_name: dhcp-client
     networks:
-      - dhcp-net
+      - dhcp-br
     cap_add:
       - NET_ADMIN
-    volumes:
-      - ./client-logs:/app/logs  # Optional: For logging output
-    # command: sh -c "ip addr flush dev eth0 && ./dhcp_client eth0"  # Flush IP and run client
+    command: >-
+      sh -c "
+      echo '#!/bin/sh
+      case \"$$1\" in
+        bound|renew)
+          ip addr flush dev \"$$interface\"
+          ip addr add \"$$ip/$$mask\" dev \"$$interface\"
+          ip route replace default via \"$$router\" dev \"$$interface\"
+        ;;
+        deconfig)
+        ip addr flush dev \"$$interface\"
+        ;;
+      esac' > /usr/share/udhcpc/default.script &&
+      chmod +x /usr/share/udhcpc/default.script &&
+      ip link add macvlan0 link eth0 type macvlan &&
+      ip link set macvlan0 up
+      "
 
 networks:
-  dhcp-net:
+  dhcp-br:
     driver: bridge
+
