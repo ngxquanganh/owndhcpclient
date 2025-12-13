@@ -1,14 +1,11 @@
 FROM alpine:latest
 
 # Install compiler and dependencies
-RUN apk add --no-cache gcc musl-dev
+RUN apk add --no-cache gcc musl-dev \
+	tcpdump \
+	bash \ 
+	
 
-# Copy your DHCP client C code
-# COPY dhcp_client.c /app/dhcp_client.c
+# WORKDIR /app
+CMD bash
 
-# Compile the code
-WORKDIR /app
-# RUN gcc dhcp_client.c -o dhcp_client
-
-# The command will be overridden in compose to run the client
-# CMD ["./dhcp_client", "eth0"]
