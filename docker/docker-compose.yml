@@ -2,25 +2,17 @@ version: '3.8'
 
 services:
   dhcp-server:
-    image: busybox
     container_name: dhcp-server
     networks:
       - dhcp-br
     cap_add:
       - NET_ADMIN
-    command: 
-      sh -c "
-      ip addr add 192.168.100.1/24 dev eth0 &&
-      ip link set eth0 up &&
-      printf 'start 192.168.100.10\\n
-      end 192.168.100.100\\n
-      interface eth0\\n
-      max_leases 90\\n
-      option subnet 255.255.255.0\\n
-      option router 192.168.100.1\\n
-      option dns 8.8.8.8\\n' > /udhcpd.conf &&
-      udhcpd /udhcpd.conf -f
-      "
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+    stdin_open: true
+    tty: true
+    command: /bin/bash
 
   dhcp-client:
     container_name: dhcp-client
@@ -34,6 +26,9 @@ services:
     command: /bin/bash -c "ip link add macvlan0 link eth0 type macvlan && ip link set macvlan0 up && /bin/bash" 
     stdin_open: true
     tty: true
+    volumes:
+      - ./workdir:/workdir
+    working_dir: /workdir
 
 networks:
   dhcp-br:
